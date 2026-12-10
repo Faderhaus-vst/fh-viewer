@@ -1,0 +1,8 @@
+build/
+build-test/
+.vs/
+*.user
+*.log
+snapshots/
+PbViewer.vst3.zip
+shots/*.mp4
