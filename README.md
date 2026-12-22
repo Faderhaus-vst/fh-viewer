@@ -3,6 +3,8 @@
 Waveform viewer and audio-reactive music visualizer with MP4 export, VST3 for Windows (Faderhaus FH series, Pro line).
 The audio passes through unchanged (bit-exact, zero latency); the plugin only listens.
 
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/Z6C22C3YPM)
+
 The interface looks like the Faderhaus app rather than an effect plugin: a sidebar with the areas Waveform, Video,
 Export and Settings, flat cards, sliders and switches instead of knobs, and tile grids for looks, visuals, backgrounds
 and fonts. The window resizes freely; light and dark follow Windows (or the choice under Settings).
