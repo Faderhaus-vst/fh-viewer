@@ -1,22 +1,34 @@
-#ifndef NOMINMAX
- #define NOMINMAX
+#ifdef _WIN32
+ #ifndef NOMINMAX
+  #define NOMINMAX
+ #endif
+ #include <windows.h>
+#else
+ #include "EglContext.h"
 #endif
-#include <windows.h>
 #include "GlOffscreen.h"
 #include <juce_opengl/juce_opengl.h>
 #include <mutex>
 
 using namespace juce::gl;
 
+#ifdef _WIN32
 struct GlOffscreen::Native
 {
     HWND hwnd = nullptr;
     HDC dc = nullptr;
     HGLRC rc = nullptr;
 };
+#else
+struct GlOffscreen::Native
+{
+    EglContext rc;
+};
+#endif
 
 namespace
 {
+   #ifdef _WIN32
     LRESULT CALLBACK glWindowProc (HWND h, UINT msg, WPARAM wp, LPARAM lp)   { return DefWindowProcW (h, msg, wp, lp); }
 
     const wchar_t* windowClass()
@@ -35,18 +47,28 @@ namespace
         });
         return name;
     }
+   #endif
 
     std::once_flag functionsLoaded;
 }
 
+#ifdef _WIN32
+bool GlOffscreen::hasContext() const    { return native->rc != nullptr; }
+bool GlOffscreen::makeCurrent() const   { return wglMakeCurrent (native->dc, native->rc); }
+#else
+bool GlOffscreen::hasContext() const    { return native->rc.isValid(); }
+bool GlOffscreen::makeCurrent() const   { return native->rc.makeCurrent(); }
+#endif
+
 GlOffscreen::GlOffscreen() : native (std::make_unique<Native>()) {}
 GlOffscreen::~GlOffscreen()   { destroy(); }
 
-bool GlOffscreen::isValid() const   { return native->rc != nullptr; }
+bool GlOffscreen::isValid() const   { return hasContext(); }
 
 bool GlOffscreen::create()
 {
     destroy();
+   #ifdef _WIN32
     native->hwnd = CreateWindowExW (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, windowClass(), L"", WS_POPUP, 0, 0, 16, 16,
                                     nullptr, nullptr, (HINSTANCE) juce::Process::getCurrentModuleInstanceHandle(), nullptr);
     if (native->hwnd == nullptr)
@@ -78,6 +100,15 @@ bool GlOffscreen::create()
         destroy();
         return false;
     }
+   #else
+    // 3.0 ohne Profil-Angabe wie unter Windows: Kompatibilität, sonst Core
+    const EglContext::Version versions[] = { { 4, 6, false }, { 4, 3, false }, { 3, 3, false }, { 3, 3, true } };
+    if (const auto* message = native->rc.create (versions, 4))
+    {
+        lastError = message;
+        return false;
+    }
+   #endif
 
     std::call_once (functionsLoaded, [] { juce::gl::loadFunctions(); });
 
@@ -94,7 +125,7 @@ bool GlOffscreen::create()
 
 juce::String GlOffscreen::renderer() const
 {
-    if (native->rc == nullptr)
+    if (! hasContext())
         return {};
     const auto* r = (const char*) glGetString (GL_RENDERER);
     const auto* v = (const char*) glGetString (GL_VERSION);
@@ -103,7 +134,7 @@ juce::String GlOffscreen::renderer() const
 
 void GlOffscreen::deleteBuffers()
 {
-    if (native->rc == nullptr || glDeleteFramebuffers == nullptr)
+    if (! hasContext() || glDeleteFramebuffers == nullptr)
         return;
     if (fbo != 0)        glDeleteFramebuffers (1, &fbo);
     if (resolveFbo != 0) glDeleteFramebuffers (1, &resolveFbo);
@@ -117,6 +148,7 @@ void GlOffscreen::deleteBuffers()
 void GlOffscreen::destroy()
 {
     deleteBuffers();
+   #ifdef _WIN32
     if (native->rc != nullptr)
     {
         wglMakeCurrent (nullptr, nullptr);
@@ -133,13 +165,16 @@ void GlOffscreen::destroy()
         DestroyWindow (native->hwnd);
         native->hwnd = nullptr;
     }
+   #else
+    native->rc.destroy();
+   #endif
 }
 
 bool GlOffscreen::begin (int width, int height)
 {
-    if (native->rc == nullptr || width <= 0 || height <= 0)
+    if (! hasContext() || width <= 0 || height <= 0)
         return false;
-    wglMakeCurrent (native->dc, native->rc);
+    makeCurrent();
 
     if (width != w || height != h || fbo == 0)
     {
@@ -222,10 +257,12 @@ bool GlOffscreen::read (juce::Image& image)
 
 void GlOffscreen::pumpMessages()
 {
+   #ifdef _WIN32
     MSG msg;
     while (PeekMessageW (&msg, nullptr, 0, 0, PM_REMOVE))
     {
         TranslateMessage (&msg);
         DispatchMessageW (&msg);
     }
+   #endif
 }

@@ -59,6 +59,28 @@ namespace fonts
         }
     }
 
+    namespace
+    {
+       #ifndef _WIN32
+        /** Windows-Schriften gibt es unter Linux meist nicht: dann die ähnlichste eingebettete (Index in table), sonst -1.
+            Die Liste und ihre Reihenfolge bleiben gleich, damit Projekte und Presets überall dieselbe Wahl zeigen. */
+        int replacementFor (const juce::String& family)
+        {
+            static const auto installed = juce::Font::findAllTypefaceNames();
+            if (installed.contains (family))
+                return -1;
+            const char* const similar[][2] { { "Bahnschrift", "Oswald" }, { "Georgia", "Playfair Display" }, { "Impact", "Bebas Neue" },
+                                             { "Segoe Print", "Permanent Marker" }, { "Ink Free", "Permanent Marker" }, { "Consolas", "Space Grotesk" } };
+            for (auto& s : similar)
+                if (family == s[0])
+                    for (int i = 0; i < numFonts; ++i)
+                        if (juce::String (table[i].name) == s[1])
+                            return i;
+            return -1;
+        }
+       #endif
+    }
+
     juce::StringArray names()
     {
         juce::StringArray n;
@@ -70,6 +92,11 @@ namespace fonts
     juce::Font make (int index, bool bold, float px, float trackingPercent)
     {
         index = juce::jlimit (0, numFonts - 1, index);
+       #ifndef _WIN32
+        if (table[index].family != nullptr)
+            if (const int other = replacementFor (table[index].family); other >= 0)
+                index = other;
+       #endif
         const auto& e = table[index];
         juce::Font f = pb::pro::font (px, bold ? pb::pro::Weight::bold : pb::pro::Weight::regular);
         if (e.resource != nullptr)

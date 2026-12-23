@@ -217,7 +217,11 @@ const pb::i18n::Table& pb::i18n::pluginStrings()
         { "settings.about",       "About",               "Über" },
         { "settings.language",    "Language",            "Sprache" },
         { "settings.appearance",  "Appearance",          "Darstellung" },
+       #ifdef _WIN32
         { "settings.mode.system", "Windows",             "Windows" },
+       #else
+        { "settings.mode.system", "System",              "System" },
+       #endif
         { "settings.mode.light",  "Light",               "Hell" },
         { "settings.mode.dark",   "Dark",                "Dunkel" },
         { "settings.ab",          "Compare two states",  "Zwei Stände vergleichen" },

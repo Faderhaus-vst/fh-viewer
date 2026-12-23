@@ -22,7 +22,7 @@ struct ScopeRenderer::Gl
         {
             char log[2048] {};
             glGetShaderInfoLog (s, (GLsizei) sizeof (log), nullptr, log);
-            error = juce::String ("Scope shader: ") + log;
+            error = juce::String ("Scope shader: ") + juce::String (log);
             glDeleteShader (s);
             return 0;
         }

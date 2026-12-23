@@ -1,10 +1,15 @@
-#ifndef NOMINMAX
- #define NOMINMAX
+#ifdef _WIN32
+ #ifndef NOMINMAX
+  #define NOMINMAX
+ #endif
+ #include <windows.h>
 #endif
-#include <windows.h>
 #include "VisualsBridge.h"
 
 #if VIEWER_WITH_FHVIS
+#ifndef _WIN32
+ #include <EGL/egl.h>
+#endif
 #include "GlContext.h"
 #include "Engine.h"
 
@@ -25,9 +30,22 @@ namespace
     /** Merkt den aktuellen GL-Kontext des Threads und stellt ihn am Ende wieder her. */
     struct RestoreContext
     {
+       #ifdef _WIN32
         HDC dc = wglGetCurrentDC();
         HGLRC rc = wglGetCurrentContext();
         ~RestoreContext()   { wglMakeCurrent (dc, rc); }
+       #else
+        EGLDisplay display = eglGetCurrentDisplay();
+        EGLContext context = eglGetCurrentContext();
+        EGLSurface draw = eglGetCurrentSurface (EGL_DRAW), readSurface = eglGetCurrentSurface (EGL_READ);
+        ~RestoreContext()
+        {
+            if (context != EGL_NO_CONTEXT)
+                eglMakeCurrent (display, draw, readSurface, context);
+            else if (eglGetCurrentContext() != EGL_NO_CONTEXT)
+                eglMakeCurrent (eglGetCurrentDisplay(), EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        }
+       #endif
     };
 }
 

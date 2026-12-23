@@ -109,7 +109,7 @@ struct SceneRenderer::Gl
         {
             char log[2048] {};
             glGetShaderInfoLog (s, (GLsizei) sizeof (log), nullptr, log);
-            error = juce::String ("Shader: ") + log;
+            error = juce::String ("Shader: ") + juce::String (log);
             glDeleteShader (s);
             return 0;
         }
@@ -137,7 +137,7 @@ struct SceneRenderer::Gl
         {
             char log[2048] {};
             glGetProgramInfoLog (p, (GLsizei) sizeof (log), nullptr, log);
-            error = juce::String ("Link: ") + log;
+            error = juce::String ("Link: ") + juce::String (log);
             glDeleteProgram (p);
             return 0;
         }

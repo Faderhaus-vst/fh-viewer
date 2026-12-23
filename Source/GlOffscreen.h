@@ -45,4 +45,6 @@ private:
     unsigned int fbo = 0, colourRb = 0, depthRb = 0, resolveFbo = 0, resolveRb = 0;
     std::vector<uint8_t> scratch;
     void deleteBuffers();
+    bool hasContext() const;
+    bool makeCurrent() const;
 };

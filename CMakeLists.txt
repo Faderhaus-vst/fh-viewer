@@ -20,6 +20,11 @@ set(VIEWER_CORE Source/AudioTap.cpp Source/Loudness.cpp Source/Waveform.cpp Sour
 set(VIEWER_RENDER Source/Fonts.cpp Source/Themes.cpp Source/Scene.cpp Source/SceneRenderer.cpp Source/GlOffscreen.cpp Source/PreviewRenderer.cpp
     Source/Mp4Writer.cpp Source/VideoExporter.cpp Source/ScopeTap.cpp Source/ScopeRenderer.cpp Source/VisualsBridge.cpp)
 
+# Linux: Video über das ffmpeg des Systems statt Media Foundation
+if(NOT WIN32)
+    list(TRANSFORM VIEWER_RENDER REPLACE "Source/Mp4Writer.cpp" "Source/Mp4WriterLinux.cpp")
+endif()
+
 pb_add_plugin(PbViewer
     NAME        "FH Viewer"
     CODE        Vwer
@@ -51,6 +56,9 @@ set_target_properties(PbViewerFonts PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 target_link_libraries(PbViewer PRIVATE juce::juce_opengl PbViewerFonts)
 target_include_directories(PbViewer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Shaders)
 target_link_libraries(PbViewerTest PRIVATE juce::juce_graphics)
+if(NOT WIN32)
+    target_link_libraries(PbViewer PRIVATE EGL)
+endif()
 
 # Prüfung am ganzen Plugin (wie das Editor-Bild gegen den Plugin-Code gelinkt): Durchlauf bitgenau, später Video
 add_executable(PbViewerPluginTest Tests/PluginTest.cpp)
